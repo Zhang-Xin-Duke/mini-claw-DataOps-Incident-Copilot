@@ -32,6 +32,7 @@ logging.basicConfig(
 
 from src.config import Config, set_config
 from src.agent_manager import AgentManager
+from src.dataops.api import router as dataops_router
 
 # 配置其他模块日志级别
 for logger_name in ['httpx', 'httpcore']:
@@ -81,6 +82,8 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+app.include_router(dataops_router)
 
 # 挂载静态文件
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")

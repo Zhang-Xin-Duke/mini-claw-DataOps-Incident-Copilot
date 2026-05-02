@@ -24,6 +24,31 @@
 
 **mini-claw** 是一个基于 **LangChain/LangGraph** 构建的轻量级多智能体 AI 助手框架，灵感来源于 OpenClaw 的设计理念。它提供了模块化、可扩展的多 Agent 系统，支持持久化记忆、工具编排和可插拔的 LLM 提供商层 —— 核心代码不到 **2000 行** Python。
 
+## DataOps Incident Copilot
+
+当前产品方向是 `mini-claw DataOps Incident Copilot`：面向数据平台值班工程师的只读事故排障工作流。它把调度告警、日志、监控、血缘、元数据和数据质量结果转成有证据引用的事故报告。
+
+V1 使用本地 JSON/JSONL 存储和 mock 只读 adapter。Redis、Kafka、对象存储、OLAP 审计库等生产依赖先通过接口表达，后续可以替换本地实现。
+
+核心 API：
+
+| Endpoint | 用途 |
+|----------|------|
+| `POST /v1/incidents` | 从告警或人工触发创建事故分析 |
+| `GET /v1/incidents/{id}` | 查询事故状态 |
+| `GET /v1/incidents/{id}/report` | 查询完整事故报告 |
+| `GET /v1/incidents/{id}/rerun-plan` | 查询需要人工确认的重跑/补数建议 |
+| `POST /v1/incidents/{id}/feedback` | 提交工程师确认和学习反馈 |
+
+安全边界：
+
+- 系统不自动执行重跑、补数、SQL 修改、DAG 修改或资源变更。
+- 原始敏感值在报告生成前脱敏。
+- 工单/群发布使用幂等键和 outbox。
+- 错误或部分正确的反馈只生成规则/SOP 候选，不会自动发布规则。
+
+Legacy 说明：`api.py` 是主 FastAPI 入口。`api_debug.py`、`api_final.py`、`api_flask.py`、`api_preinit.py`、`api_simple.py`、`api_thread.py` 是历史实验入口，保留到后续 cleanup PR 清理。
+
 ```
 用户  -->  AgentManager  -->  LangGraph ReAct Agent  -->  工具 / 记忆 / 子 Agent
                     |                                          |

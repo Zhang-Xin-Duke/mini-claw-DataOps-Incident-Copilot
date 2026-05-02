@@ -24,6 +24,31 @@
 
 **mini-claw** is a lightweight yet powerful AI assistant framework built on **LangChain/LangGraph**, inspired by the [OpenClaw](https://github.com/anthropics/openclaw) design philosophy. It provides a modular, extensible multi-agent system with persistent memory, tool orchestration, and a pluggable LLM provider layer — all in under **2000 lines** of core Python code.
 
+## DataOps Incident Copilot
+
+The current product direction is `mini-claw DataOps Incident Copilot`: a read-only incident workflow for data platform on-call engineers. It turns scheduler alerts, logs, metrics, lineage, metadata, and data-quality findings into evidence-backed incident reports.
+
+V1 intentionally uses local JSON/JSONL storage and mock read-only adapters. Production dependencies such as Redis, Kafka, object storage, and OLAP audit stores are represented by interfaces and can replace the local repositories later.
+
+Core API:
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /v1/incidents` | Create an incident analysis from an alert or manual trigger |
+| `GET /v1/incidents/{id}` | Read incident state |
+| `GET /v1/incidents/{id}/report` | Read the full incident report |
+| `GET /v1/incidents/{id}/rerun-plan` | Read the human-approved rerun/backfill plan suggestion |
+| `POST /v1/incidents/{id}/feedback` | Submit engineer confirmation and learning feedback |
+
+Safety boundaries:
+
+- The system does not execute reruns, backfills, SQL changes, DAG changes, or resource changes.
+- Raw sensitive values are redacted before report generation.
+- Ticket/chat publishing uses idempotency keys and an outbox.
+- Wrong or partial engineer feedback creates rule/SOP candidates only; rules are not auto-published.
+
+Legacy note: `api.py` is the primary FastAPI entrypoint. Files named `api_debug.py`, `api_final.py`, `api_flask.py`, `api_preinit.py`, `api_simple.py`, and `api_thread.py` are retained as legacy experiments until they can be removed in a cleanup PR.
+
 ```
 User  -->  AgentManager  -->  LangGraph ReAct Agent  -->  Tools / Memory / Sub-Agents
                     |                                          |
